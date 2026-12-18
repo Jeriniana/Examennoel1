@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Bungalows;
 
+use PDO;
+
 final class TarifBase
 {
     public function saisonPourcent(string $nuit): int
@@ -45,7 +47,46 @@ final class TarifBase
         return intdiv($prixBase * $saisonPct * $weekendPct + 5000, 10000);
     }
 
-    public function calculerNuits(int $prixBase, string $arrivee, string $depart): array
+    public function remiseLongueDuree(int $nbNuits): int
+    {
+        if ($nbNuits >= 14) {
+            return 15;
+        }
+        if ($nbNuits >= 7) {
+            return 10;
+        }
+
+        return 0;
+    }
+
+    /** Pourcentage fidélité, nul si une nuit du séjour est en haute saison. */
+    public function remiseFidelite(PDO $db, string $email, string $jour, string $arrivee, string $depart): int
+    {
+        foreach (Dates::nuits($arrivee, $depart) as $nuit) {
+            if ($this->saisonPourcent($nuit) === 150) {
+                return 0;
+            }
+        }
+
+        $stmt = $db->prepare(
+            "SELECT COUNT(*) FROM reservation
+             WHERE lower(trim(email)) = lower(trim(?))
+               AND statut = 'CONFIRMEE' AND depart <= ?"
+        );
+        $stmt->execute([$email, $jour]);
+        $sejoursTermines = (int) $stmt->fetchColumn();
+
+        if ($sejoursTermines >= 5) {
+            return 8;
+        }
+        if ($sejoursTermines >= 2) {
+            return 5;
+        }
+
+        return 0;
+    }
+
+    public function calculerNuits(int $prixBase, string $arrivee, string $depart, int $remiseFidelitePct = 0): array
     {
         $nuits = Dates::nuits($arrivee, $depart);
         $detail = [];
@@ -62,9 +103,19 @@ final class TarifBase
             $total += $prix;
         }
 
+        $remiseDureePct = $this->remiseLongueDuree(count($nuits));
+        // À pourcentage égal, R10 donne la priorité à la remise de durée.
+        $remiseType = $remiseFidelitePct > $remiseDureePct ? 'fidélité' : 'longue durée';
+        $remisePct = max($remiseDureePct, $remiseFidelitePct);
+        $remise = intdiv($total * $remisePct + 50, 100);
+
         return [
             'nb_nuits' => count($nuits),
             'total_brut' => $total,
+            'remise_pct' => $remisePct,
+            'remise_type' => $remisePct === 0 ? 'aucune' : $remiseType,
+            'remise' => $remise,
+            'net' => $total - $remise,
             'detail' => $detail,
         ];
     }
