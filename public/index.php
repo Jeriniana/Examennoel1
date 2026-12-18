@@ -80,7 +80,8 @@ Flight::route('POST /devis', function () {
     }
 
     $tarif = new TarifBase();
-    $calcul = $tarif->calculerNuits((int) $bungalow['prix_base'], $d['arrivee'], $d['depart']);
+    $remiseFidelitePct = $tarif->remiseFidelite($db, $d['email'], $jour, $d['arrivee'], $d['depart']);
+    $calcul = $tarif->calculerNuits((int) $bungalow['prix_base'], $d['arrivee'], $d['depart'], $remiseFidelitePct);
     $minNuits = $tarif->nuitsMinimum($d['arrivee'], $d['depart']);
 
     $erreursTarif = [];
@@ -108,7 +109,7 @@ Flight::route('POST /devis', function () {
                 ['Nombre de nuits', $calcul['nb_nuits'] . ' nuit(s)'],
                 ['Séjour minimal (R7)', $minNuits . ' nuit(s)'],
                 ['Sous-total nuits (R5–R6)', $calcul['total_brut']],
-                ['Remise longue durée (' . $calcul['remise_pct'] . '%)', $calcul['remise']],
+                ['Remise ' . $calcul['remise_type'] . ' (' . $calcul['remise_pct'] . '%)', $calcul['remise']],
                 ['Net après remise', $calcul['net']],
             ],
             'detail' => $detailVue,
@@ -162,7 +163,8 @@ Flight::route('POST /reserver', function () {
     }
 
     $tarif = new TarifBase();
-    $calcul = $tarif->calculerNuits((int) $bungalow['prix_base'], $d['arrivee'], $d['depart']);
+    $remiseFidelitePct = $tarif->remiseFidelite($db, $d['email'], $jour, $d['arrivee'], $d['depart']);
+    $calcul = $tarif->calculerNuits((int) $bungalow['prix_base'], $d['arrivee'], $d['depart'], $remiseFidelitePct);
     $minNuits = $tarif->nuitsMinimum($d['arrivee'], $d['depart']);
 
     if ($calcul['nb_nuits'] < $minNuits) {
