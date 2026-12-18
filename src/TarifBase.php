@@ -45,6 +45,18 @@ final class TarifBase
         return intdiv($prixBase * $saisonPct * $weekendPct + 5000, 10000);
     }
 
+    public function remiseLongueDuree(int $nbNuits): int
+    {
+        if ($nbNuits >= 14) {
+            return 15;
+        }
+        if ($nbNuits >= 7) {
+            return 10;
+        }
+
+        return 0;
+    }
+
     public function calculerNuits(int $prixBase, string $arrivee, string $depart): array
     {
         $nuits = Dates::nuits($arrivee, $depart);
@@ -62,9 +74,15 @@ final class TarifBase
             $total += $prix;
         }
 
+        $remisePct = $this->remiseLongueDuree(count($nuits));
+        $remise = intdiv($total * $remisePct + 50, 100);
+
         return [
             'nb_nuits' => count($nuits),
             'total_brut' => $total,
+            'remise_pct' => $remisePct,
+            'remise' => $remise,
+            'net' => $total - $remise,
             'detail' => $detail,
         ];
     }

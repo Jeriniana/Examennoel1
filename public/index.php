@@ -108,6 +108,8 @@ Flight::route('POST /devis', function () {
                 ['Nombre de nuits', $calcul['nb_nuits'] . ' nuit(s)'],
                 ['Séjour minimal (R7)', $minNuits . ' nuit(s)'],
                 ['Sous-total nuits (R5–R6)', $calcul['total_brut']],
+                ['Remise longue durée (' . $calcul['remise_pct'] . '%)', $calcul['remise']],
+                ['Net après remise', $calcul['net']],
             ],
             'detail' => $detailVue,
             'reservable' => $erreursTarif === [],
@@ -177,8 +179,7 @@ Flight::route('POST /reserver', function () {
         return;
     }
 
-    // Valeurs provisoires tant que R8-R12 n'est pas branché : à remplacer par le calcul final du binôme.
-    $net = (int) $calcul['total_brut'];
+    $net = (int) $calcul['net'];
     $taxe = 0;
     $verse = intdiv($net * 30, 100);
 
