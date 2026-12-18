@@ -202,9 +202,14 @@ Flight::route('POST /reserver', function () {
             ],
         ]);
     } catch (Throwable $e) {
-        if ($db->inTransaction()) {
+        // BEGIN IMMEDIATE a été fait via exec(), donc inTransaction() peut être faux.
+        // On tente le ROLLBACK et on ignore s'il n'y a pas de transaction active.
+        try {
             $db->exec('ROLLBACK');
+        } catch (Throwable $ignored) {
+            // aucune transaction à annuler
         }
+
         page([
             'saisie' => $d,
             'jour' => $jour,

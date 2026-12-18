@@ -10,7 +10,6 @@ final class Base
 {
     private const RACINE = __DIR__ . '/..';
 
-    /** Base de l'application (fichier data/bungalows.sqlite), créée avec les données de démonstration au premier appel. */
     public static function ouvrir(): PDO
     {
         $chemin = self::RACINE . '/data/bungalows.sqlite';
@@ -23,7 +22,6 @@ final class Base
         return $db;
     }
 
-    /** Base vide en mémoire, avec le schéma seulement : sert aux tests. */
     public static function enMemoire(): PDO
     {
         $db = self::connexion('sqlite::memory:');
@@ -37,6 +35,7 @@ final class Base
         $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
         $db->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
         $db->exec('PRAGMA foreign_keys = ON');
+        $db->exec('PRAGMA busy_timeout = 5000');
         return $db;
     }
 }

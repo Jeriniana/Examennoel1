@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="fr">
+
+<head>
+  <meta charset="utf-8">
+  <title>Bungalows de Nosy Be</title>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      margin: 0;
+      color: #1c2230;
+      background: #f6f7fb;
+    }
+
+    header {
+      background: #222E76;
+      color: #fff;
+      padding: 14px 24px;
+    }
+
+    header span {
+      color: #76B729;
+    }
+
+    main {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 20px;
+      display: grid;
+      gap: 20px;
+    }
+
+    section {
+      background: #fff;
+      border-radius: 8px;
+      padding: 18px;
+      box-shadow: 0 1px 3px #0002;
+    }
+
+    h2 {
+      margin: 0 0 12px;
+      color: #222E76;
+      font-size: 18px;
+    }
+
+    form.grille {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    label {
+      display: grid;
+      gap: 4px;
+      font-size: 13px;
+    }
+
+    input,
+    select,
+    button {
+      padding: 7px;
+      font: inherit;
+    }
+
+    button {
+      background: #222E76;
+      color: #fff;
+      border: 0;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    button.vert {
+      background: #76B729;
+    }
+
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      font-size: 14px;
+    }
+
+    th,
+    td {
+      border-bottom: 1px solid #e3e6ee;
+      padding: 6px 8px;
+      text-align: left;
+    }
+
+    td.n,
+    th.n {
+      text-align: right;
+    }
+
+    .ok {
+      color: #2d6a00;
+    }
+
+    .erreur {
+      color: #b00020;
+    }
+
+    .annulee {
+      color: #888;
+      text-decoration: line-through;
+    }
+
+    details summary {
+      cursor: pointer;
+    }
+  </style>
+</head>
+
+<body>
+  <header><strong>Bungalows de Nosy Be</strong> <span>— simulateur de réservation</span></header>
+  <main>
+
+    
+    <section>
+      <h2>Demande de séjour</h2>
+            <form method="post" action="/devis" class="grille">
+        <label>Bungalow
+          <select name="id_bungalow">
+                          <option value="1" selected>
+                Ylang — 2 pl. — 120 000 Ar/nuit
+              </option>
+                          <option value="2" >
+                Vanille — 4 pl. — 180 000 Ar/nuit
+              </option>
+                          <option value="3" >
+                Baobab — 6 pl. — 250 000 Ar/nuit
+              </option>
+                      </select>
+        </label>
+        <label>Nom du client <input name="nom_client" value="ClientA"></label>
+        <label>Email <input name="email" value="a@test.mg"></label>
+        <label>Arrivée <input type="date" name="arrivee" value="2027-04-01"></label>
+        <label>Départ <input type="date" name="depart" value="2027-04-04"></label>
+        <label>Date du jour (simulation) <input type="date" name="jour" value="2026-12-18"></label>
+        <label>Adultes <input type="number" name="adultes" min="0" value="2"></label>
+        <label>Enfants (moins de 12 ans) <input type="number" name="enfants" min="0"
+            value="0"></label>
+        <label>&nbsp;<button type="submit">Calculer le devis</button></label>
+      </form>
+    </section>
+
+          <section>
+        <h2>Résultat</h2>
+                  <ul class="erreur">
+                          <li>Le bungalow est indisponible pour ces dates.</li>          </ul>
+                          <table>
+                          <tr>
+                <td>Nombre de nuits</td>
+                <td class="n">3 nuit(s)</td>
+              </tr>
+                          <tr>
+                <td>Séjour minimal (R7)</td>
+                <td class="n">1 nuit(s)</td>
+              </tr>
+                          <tr>
+                <td>Sous-total nuits (R5–R6)</td>
+                <td class="n">408 000 Ar</td>
+              </tr>
+                          <tr>
+                <td>Remise longue durée (R8)</td>
+                <td class="n">0 %</td>
+              </tr>
+                          <tr>
+                <td>Remise fidélité (R9)</td>
+                <td class="n">0 %</td>
+              </tr>
+                          <tr>
+                <td>Remise appliquée (aucune)</td>
+                <td class="n">0 % → 0</td>
+              </tr>
+                          <tr>
+                <td>Net après remise</td>
+                <td class="n">408 000 Ar</td>
+              </tr>
+                          <tr>
+                <td>Taxe de séjour (R11, sur place)</td>
+                <td class="n">12 000 Ar</td>
+              </tr>
+                          <tr>
+                <td>Total (net + taxe)</td>
+                <td class="n">420 000 Ar</td>
+              </tr>
+                          <tr>
+                <td>Acompte à verser (R12)</td>
+                <td class="n">123 000 Ar</td>
+              </tr>
+                      </table>
+                          <details>
+            <summary>Détail nuit par nuit</summary>
+            <table>
+                              <tr>
+                  <td>2027-04-01 (100% / WE 100%)</td>
+                  <td class="n">120 000 Ar</td>
+                </tr>
+                              <tr>
+                  <td>2027-04-02 (100% / WE 120%)</td>
+                  <td class="n">144 000 Ar</td>
+                </tr>
+                              <tr>
+                  <td>2027-04-03 (100% / WE 120%)</td>
+                  <td class="n">144 000 Ar</td>
+                </tr>
+                          </table>
+          </details>
+                      </section>
+    
+    <section>
+      <h2>Réservations</h2>
+      <table>
+        <tr>
+          <th>N°</th>
+          <th>Bungalow</th>
+          <th>Client</th>
+          <th>Séjour</th>
+          <th class="n">Net</th>
+          <th class="n">Versé</th>
+          <th>Statut</th>
+          <th></th>
+        </tr>
+                  <tr class="">
+            <td>6</td>
+            <td>Baobab</td>
+            <td>Randria Faly</td>
+            <td>2025-08-05 → 2025-08-09</td>
+            <td class="n">1 575 000 Ar</td>
+            <td class="n">473 000 Ar</td>
+            <td>
+              CONFIRMEE              </td>
+            <td>                <form method="post" action="/annuler/6"><input type="hidden" name="jour"
+                    value="2026-12-18"><button>Annuler</button></form>
+                          </td>
+          </tr>
+                  <tr class="">
+            <td>7</td>
+            <td>Baobab</td>
+            <td>Randria Faly</td>
+            <td>2025-11-03 → 2025-11-06</td>
+            <td class="n">900 000 Ar</td>
+            <td class="n">270 000 Ar</td>
+            <td>
+              CONFIRMEE              </td>
+            <td>                <form method="post" action="/annuler/7"><input type="hidden" name="jour"
+                    value="2026-12-18"><button>Annuler</button></form>
+                          </td>
+          </tr>
+                  <tr class="">
+            <td>8</td>
+            <td>Baobab</td>
+            <td>Randria Faly</td>
+            <td>2026-02-16 → 2026-02-19</td>
+            <td class="n">712 500 Ar</td>
+            <td class="n">214 000 Ar</td>
+            <td>
+              CONFIRMEE              </td>
+            <td>                <form method="post" action="/annuler/8"><input type="hidden" name="jour"
+                    value="2026-12-18"><button>Annuler</button></form>
+                          </td>
+          </tr>
+                  <tr class="">
+            <td>1</td>
+            <td>Ylang</td>
+            <td>Rakoto Andrianina</td>
+            <td>2026-03-02 → 2026-03-05</td>
+            <td class="n">360 000 Ar</td>
+            <td class="n">108 000 Ar</td>
+            <td>
+              CONFIRMEE              </td>
+            <td>                <form method="post" action="/annuler/1"><input type="hidden" name="jour"
+                    value="2026-12-18"><button>Annuler</button></form>
+                          </td>
+          </tr>
+                  <tr class="">
+            <td>9</td>
+            <td>Baobab</td>
+            <td>Randria Faly</td>
+            <td>2026-05-11 → 2026-05-14</td>
+            <td class="n">855 000 Ar</td>
+            <td class="n">257 000 Ar</td>
+            <td>
+              CONFIRMEE              </td>
+            <td>                <form method="post" action="/annuler/9"><input type="hidden" name="jour"
+                    value="2026-12-18"><button>Annuler</button></form>
+                          </td>
+          </tr>
+                  <tr class="">
+            <td>2</td>
+            <td>Ylang</td>
+            <td>Rakoto Andrianina</td>
+            <td>2026-06-10 → 2026-06-13</td>
+            <td class="n">460 800 Ar</td>
+            <td class="n">139 000 Ar</td>
+            <td>
+              CONFIRMEE              </td>
+            <td>                <form method="post" action="/annuler/2"><input type="hidden" name="jour"
+                    value="2026-12-18"><button>Annuler</button></form>
+                          </td>
+          </tr>
+                  <tr class="">
+            <td>10</td>
+            <td>Baobab</td>
+            <td>Randria Faly</td>
+            <td>2026-09-07 → 2026-09-10</td>
+            <td class="n">1 125 000 Ar</td>
+            <td class="n">338 000 Ar</td>
+            <td>
+              CONFIRMEE              </td>
+            <td>                <form method="post" action="/annuler/10"><input type="hidden" name="jour"
+                    value="2026-12-18"><button>Annuler</button></form>
+                          </td>
+          </tr>
+                  <tr class="">
+            <td>3</td>
+            <td>Ylang</td>
+            <td>Rakoto Andrianina</td>
+            <td>2027-01-10 → 2027-01-14</td>
+            <td class="n">456 000 Ar</td>
+            <td class="n">137 000 Ar</td>
+            <td>
+              CONFIRMEE              </td>
+            <td>                <form method="post" action="/annuler/3"><input type="hidden" name="jour"
+                    value="2026-12-18"><button>Annuler</button></form>
+                          </td>
+          </tr>
+                  <tr class="">
+            <td>4</td>
+            <td>Ylang</td>
+            <td>Rasoa Miora</td>
+            <td>2027-01-14 → 2027-01-16</td>
+            <td class="n">264 000 Ar</td>
+            <td class="n">80 000 Ar</td>
+            <td>
+              CONFIRMEE              </td>
+            <td>                <form method="post" action="/annuler/4"><input type="hidden" name="jour"
+                    value="2026-12-18"><button>Annuler</button></form>
+                          </td>
+          </tr>
+                  <tr class="">
+            <td>5</td>
+            <td>Baobab</td>
+            <td>Randria Faly</td>
+            <td>2027-02-02 → 2027-02-09</td>
+            <td class="n">1 665 000 Ar</td>
+            <td class="n">500 000 Ar</td>
+            <td>
+              CONFIRMEE              </td>
+            <td>                <form method="post" action="/annuler/5"><input type="hidden" name="jour"
+                    value="2026-12-18"><button>Annuler</button></form>
+                          </td>
+          </tr>
+                  <tr class="">
+            <td>11</td>
+            <td>Ylang</td>
+            <td>ClientB</td>
+            <td>2027-04-01 → 2027-04-04</td>
+            <td class="n">408 000 Ar</td>
+            <td class="n">123 000 Ar</td>
+            <td>
+              CONFIRMEE              </td>
+            <td>                <form method="post" action="/annuler/11"><input type="hidden" name="jour"
+                    value="2026-12-18"><button>Annuler</button></form>
+                          </td>
+          </tr>
+              </table>
+      <p><small>Date du jour utilisée pour l'annulation : 2026-12-18 (modifiable dans le formulaire).</small></p>
+    </section>
+  </main>
+</body>
+
+</html>
