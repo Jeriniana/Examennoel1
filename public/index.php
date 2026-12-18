@@ -6,6 +6,7 @@ require __DIR__ . '/../vendor/autoload.php';
 use Bungalows\Base;
 use Bungalows\DemandeValidation;
 use Bungalows\TarifBase;
+use Bungalows\Dates;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
 
@@ -80,7 +81,15 @@ Flight::route('POST /devis', function () {
     }
 
     $tarif = new TarifBase();
+
+    // R9 — remise fidélité (0, 5 ou 8 %)
     $remiseFidelitePct = $tarif->remiseFidelite($db, $d['email'], $jour, $d['arrivee'], $d['depart']);
+
+    // R8 — remise longue durée (0, 10 ou 15 %)
+    $nbNuits = count(Dates::nuits($d['arrivee'], $d['depart']));
+    $remiseDureePct = $tarif->remiseLongueDuree($nbNuits);
+
+    // Calcul complet (applique le max des deux remises, règle R10)
     $calcul = $tarif->calculerNuits((int) $bungalow['prix_base'], $d['arrivee'], $d['depart'], $remiseFidelitePct);
     $minNuits = $tarif->nuitsMinimum($d['arrivee'], $d['depart']);
 
@@ -109,7 +118,9 @@ Flight::route('POST /devis', function () {
                 ['Nombre de nuits', $calcul['nb_nuits'] . ' nuit(s)'],
                 ['Séjour minimal (R7)', $minNuits . ' nuit(s)'],
                 ['Sous-total nuits (R5–R6)', $calcul['total_brut']],
-                ['Remise ' . $calcul['remise_type'] . ' (' . $calcul['remise_pct'] . '%)', $calcul['remise']],
+                ['Remise longue durée (R8)', $remiseDureePct . ' %'],
+                ['Remise fidélité (R9)', $remiseFidelitePct . ' %'],
+                ['Remise appliquée (' . $calcul['remise_type'] . ')', $calcul['remise_pct'] . ' % → ' . $calcul['remise']],
                 ['Net après remise', $calcul['net']],
             ],
             'detail' => $detailVue,
@@ -163,7 +174,15 @@ Flight::route('POST /reserver', function () {
     }
 
     $tarif = new TarifBase();
+
+    // R9 — remise fidélité
     $remiseFidelitePct = $tarif->remiseFidelite($db, $d['email'], $jour, $d['arrivee'], $d['depart']);
+
+    // R8 — remise longue durée
+    $nbNuits = count(Dates::nuits($d['arrivee'], $d['depart']));
+    $remiseDureePct = $tarif->remiseLongueDuree($nbNuits);
+
+    // Calcul complet
     $calcul = $tarif->calculerNuits((int) $bungalow['prix_base'], $d['arrivee'], $d['depart'], $remiseFidelitePct);
     $minNuits = $tarif->nuitsMinimum($d['arrivee'], $d['depart']);
 
@@ -186,31 +205,31 @@ Flight::route('POST /reserver', function () {
     $verse = intdiv($net * 30, 100);
 
     try {
-        $db->beginTransaction();
+        // $db->beginTransaction();
 
-        $insert = $db->prepare(
-            'INSERT INTO reservation (
-                id_bungalow, nom_client, email, arrivee, depart,
-                adultes, enfants, statut, net, taxe, verse, cree_le
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
-        );
+        // $insert = $db->prepare(
+        //     'INSERT INTO reservation (
+        //         id_bungalow, nom_client, email, arrivee, depart,
+        //         adultes, enfants, statut, net, taxe, verse, cree_le
+        //     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        // );
 
-        $insert->execute([
-            $d['id_bungalow'],
-            $d['nom_client'],
-            $d['email'],
-            $d['arrivee'],
-            $d['depart'],
-            $d['adultes'],
-            $d['enfants'],
-            'CONFIRMEE',
-            $net,
-            $taxe,
-            $verse,
-            $jour,
-        ]);
+        // $insert->execute([
+        //     $d['id_bungalow'],
+        //     $d['nom_client'],
+        //     $d['email'],
+        //     $d['arrivee'],
+        //     $d['depart'],
+        //     $d['adultes'],
+        //     $d['enfants'],
+        //     'CONFIRMEE',
+        //     $net,
+        //     $taxe,
+        //     $verse,
+        //     $jour,
+        // ]);
 
-        $db->commit();
+        // $db->commit();
     } catch (Throwable $e) {
         if ($db->inTransaction()) {
             $db->rollBack();
