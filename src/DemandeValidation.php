@@ -50,4 +50,34 @@ final class DemandeValidation
 
         return $erreurs;
     }
+        public function disponibilite(
+        string $arrivee,
+        string $depart,
+        array $reservations
+    ): array {
+        $erreurs = [];
+        $nuit=[];
+        foreach ($reservations as $reservation) {
+            if (isset($reservation['arrivee'], $reservation['depart'])) {
+                if (($reservation['statut'] ?? null) !== 'CONFIRMEE') {
+                    continue;
+                }
+                $debutOccupe = $reservation['arrivee'];
+                $finOccupe = $reservation['depart'];
+            } elseif (isset($reservation['debut'], $reservation['fin'])) {
+                $debutOccupe = $reservation['debut'];
+                $finOccupe = $reservation['fin'];
+            } else {
+                continue;
+            }
+            $nuit[] = ['debut' => $debutOccupe, 'fin' => $finOccupe];
+        }
+        foreach ($nuit as $periode) {
+            if ($periode['debut'] < $depart && $periode['fin'] > $arrivee) {
+                $erreurs[] = 'Le bungalow est indisponible pour ces dates.';
+                break;
+            }
+        }
+        return $erreurs;
+    }
 }
