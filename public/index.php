@@ -5,6 +5,7 @@ require __DIR__ . '/../vendor/autoload.php';
 
 use Bungalows\Base;
 use Bungalows\DemandeValidation;
+use Bungalows\TarifBase;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
 
@@ -48,10 +49,11 @@ Flight::route('POST /devis', function () {
     $d = demande();
     $jour = jourDuFormulaire();
 
-    $stmt = $db->prepare('SELECT capacite FROM bungalow WHERE id = ?');
+    $stmt = $db->prepare('SELECT capacite, prix_base FROM bungalow WHERE id = ?');
     $stmt->execute([$d['id_bungalow']]);
-    $capacite = $stmt->fetchColumn();
-    $capacite = $capacite === false ? null : (int) $capacite;
+    $bungalow = $stmt->fetch();
+
+    $capacite = $bungalow === false ? null : (int) $bungalow['capacite'];
 
     $validation = new DemandeValidation();
     $erreurs = $validation->valider(
@@ -77,10 +79,39 @@ Flight::route('POST /devis', function () {
         return;
     }
 
+    $tarif = new TarifBase();
+    $calcul = $tarif->calculerNuits((int) $bungalow['prix_base'], $d['arrivee'], $d['depart']);
+    $minNuits = $tarif->nuitsMinimum($d['arrivee'], $d['depart']);
+
+    $erreursTarif = [];
+    if ($calcul['nb_nuits'] < $minNuits) {
+        $erreursTarif[] = "Séjour minimal requis : {$minNuits} nuits.";
+    }
+
+    $detailVue = array_map(
+        fn(array $n) => [
+            $n['date'] . ' (' . $n['saison_pct'] . '% / WE ' . $n['weekend_pct'] . '%)',
+            $n['prix'],
+        ],
+        $calcul['detail']
+    );
+
     page([
         'saisie' => $d,
         'jour' => $jour,
-        'message' => ['type' => 'ok', 'texte' => 'Demande acceptable (niveau 1).'],
+        'message' => $erreursTarif === []
+            ? ['type' => 'ok', 'texte' => 'Demande acceptable (niveaux 1 et 2).']
+            : null,
+        'resultat' => [
+            'erreurs' => $erreursTarif,
+            'lignes' => [
+                ['Nombre de nuits', $calcul['nb_nuits'] . ' nuit(s)'],
+                ['Séjour minimal (R7)', $minNuits . ' nuit(s)'],
+                ['Sous-total nuits (R5–R6)', $calcul['total_brut']],
+            ],
+            'detail' => $detailVue,
+            'reservable' => $erreursTarif === [],
+        ],
     ]);
 });
 

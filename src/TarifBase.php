@@ -1,0 +1,95 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Bungalows;
+
+final class TarifBase
+{
+    public function saisonPourcent(string $nuit): int
+    {
+        $date = Dates::lire($nuit);
+        if ($date === null) {
+            return 100;
+        }
+
+        $md = $date->format('m-d');
+
+        if ($md >= '12-15' || $md <= '01-05' || ($md >= '07-15' && $md <= '09-15')) {
+            return 150;
+        }
+
+        if (($md >= '05-01' && $md <= '07-14') || ($md >= '09-16' && $md <= '11-30')) {
+            return 120;
+        }
+
+        return 100;
+    }
+
+    public function weekendPourcent(string $nuit): int
+    {
+        $date = Dates::lire($nuit);
+        if ($date === null) {
+            return 100;
+        }
+
+        $jourSemaine = (int) $date->format('N');
+        return ($jourSemaine === 5 || $jourSemaine === 6) ? 120 : 100;
+    }
+
+    public function prixNuit(int $prixBase, string $nuit): int
+    {
+        $saisonPct = $this->saisonPourcent($nuit);
+        $weekendPct = $this->weekendPourcent($nuit);
+
+        return intdiv($prixBase * $saisonPct * $weekendPct + 5000, 10000);
+    }
+
+    public function calculerNuits(int $prixBase, string $arrivee, string $depart): array
+    {
+        $nuits = Dates::nuits($arrivee, $depart);
+        $detail = [];
+        $total = 0;
+
+        foreach ($nuits as $nuit) {
+            $prix = $this->prixNuit($prixBase, $nuit);
+            $detail[] = [
+                'date' => $nuit,
+                'saison_pct' => $this->saisonPourcent($nuit),
+                'weekend_pct' => $this->weekendPourcent($nuit),
+                'prix' => $prix,
+            ];
+            $total += $prix;
+        }
+
+        return [
+            'nb_nuits' => count($nuits),
+            'total_brut' => $total,
+            'detail' => $detail,
+        ];
+    }
+
+    public function nuitsMinimum(string $arrivee, string $depart): int
+    {
+        $nuits = Dates::nuits($arrivee, $depart);
+
+        foreach ($nuits as $nuit) {
+            $date = Dates::lire($nuit);
+            if ($date === null) {
+                continue;
+            }
+            $md = $date->format('m-d');
+            if ($md >= '12-24' || $md <= '01-01') {
+                return 5;
+            }
+        }
+
+        foreach ($nuits as $nuit) {
+            if ($this->saisonPourcent($nuit) === 150) {
+                return 3;
+            }
+        }
+
+        return 1;
+    }
+}
