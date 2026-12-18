@@ -115,4 +115,112 @@ Flight::route('POST /devis', function () {
     ]);
 });
 
+Flight::route('POST /reserver', function () {
+    $db = Base::ouvrir();
+    $d = demande();
+    $jour = jourDuFormulaire();
+
+    if ($d['nom_client'] === '' || !filter_var($d['email'], FILTER_VALIDATE_EMAIL)) {
+        page([
+            'saisie' => $d,
+            'jour' => $jour,
+            'message' => ['type' => 'erreur', 'texte' => 'Nom client et email valide requis.'],
+        ]);
+        return;
+    }
+
+    $stmt = $db->prepare('SELECT capacite, prix_base FROM bungalow WHERE id = ?');
+    $stmt->execute([$d['id_bungalow']]);
+    $bungalow = $stmt->fetch();
+
+    $capacite = $bungalow === false ? null : (int) $bungalow['capacite'];
+
+    $validation = new DemandeValidation();
+    $erreurs = $validation->valider(
+        $d['arrivee'],
+        $d['depart'],
+        $jour,
+        $d['adultes'],
+        $d['enfants'],
+        $capacite
+    );
+
+    if ($erreurs !== []) {
+        page([
+            'saisie' => $d,
+            'jour' => $jour,
+            'resultat' => [
+                'erreurs' => $erreurs,
+                'lignes' => [],
+                'detail' => [],
+                'reservable' => false,
+            ],
+        ]);
+        return;
+    }
+
+    $tarif = new TarifBase();
+    $calcul = $tarif->calculerNuits((int) $bungalow['prix_base'], $d['arrivee'], $d['depart']);
+    $minNuits = $tarif->nuitsMinimum($d['arrivee'], $d['depart']);
+
+    if ($calcul['nb_nuits'] < $minNuits) {
+        page([
+            'saisie' => $d,
+            'jour' => $jour,
+            'resultat' => [
+                'erreurs' => ["Séjour minimal requis : {$minNuits} nuits."],
+                'lignes' => [],
+                'detail' => [],
+                'reservable' => false,
+            ],
+        ]);
+        return;
+    }
+
+    // Valeurs provisoires tant que R8-R12 n'est pas branché : à remplacer par le calcul final du binôme.
+    $net = (int) $calcul['total_brut'];
+    $taxe = 0;
+    $verse = intdiv($net * 30, 100);
+
+    try {
+        $db->beginTransaction();
+
+        $insert = $db->prepare(
+            'INSERT INTO reservation (
+                id_bungalow, nom_client, email, arrivee, depart,
+                adultes, enfants, statut, net, taxe, verse, cree_le
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        );
+
+        $insert->execute([
+            $d['id_bungalow'],
+            $d['nom_client'],
+            $d['email'],
+            $d['arrivee'],
+            $d['depart'],
+            $d['adultes'],
+            $d['enfants'],
+            'CONFIRMEE',
+            $net,
+            $taxe,
+            $verse,
+            $jour,
+        ]);
+
+        $db->commit();
+    } catch (Throwable $e) {
+        if ($db->inTransaction()) {
+            $db->rollBack();
+        }
+        page([
+            'saisie' => $d,
+            'jour' => $jour,
+            'message' => ['type' => 'erreur', 'texte' => 'Échec de l\'enregistrement : ' . $e->getMessage()],
+        ]);
+        return;
+    }
+
+    Flight::redirect('/?jour=' . urlencode($jour));
+});
+
 Flight::start();
