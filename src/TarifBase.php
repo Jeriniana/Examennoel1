@@ -168,4 +168,22 @@ public function taxeSejour(int $adultes, int $nbNuits): int
     $nuitsTaxables = min($nbNuits, 7);
     return $adultes * $nuitsTaxables * 2000;
 }
+public function acompte(int $net, string $jour, string $arrivee): int
+{
+    $dateJour = Dates::lire($jour);
+    $dateArrivee = Dates::lire($arrivee);
+
+    if ($dateJour !== null && $dateArrivee !== null) {
+        $diff = (int) $dateJour->diff($dateArrivee)->format('%r%a');
+        if ($diff < 7) {
+            return $net;
+        }
+    }
+
+    // 30 % arrondi au millier supérieur
+    $brut = $net * 30 / 100;
+    $arrondi = (int) (ceil($brut / 1000) * 1000);
+
+    return min($arrondi, $net);
+}
 }

@@ -94,6 +94,8 @@ Flight::route('POST /devis', function () {
     $calcul = $tarif->calculerNuits((int) $bungalow['prix_base'], $d['arrivee'], $d['depart'], $remiseFidelitePct);
     // R11 — Taxe de séjour
     $taxe = $tarif->taxeSejour($d['adultes'], $calcul['nb_nuits']);
+    // R12 — Acompte (30 % du net hors taxe, ou net entier si arrivée < 7 jours)
+    $acompte = $tarif->acompte((int) $calcul['net'], $jour, $d['arrivee']);
     $minNuits = $tarif->nuitsMinimum($d['arrivee'], $d['depart']);
 
     $stmtRes = $db->prepare(
@@ -139,6 +141,7 @@ Flight::route('POST /devis', function () {
                 ['Remise appliquée (' . $calcul['remise_type'] . ')', $calcul['remise_pct'] . ' % → ' . $calcul['remise']],
                 ['Net après remise', $calcul['net']],
                 ['Taxe de séjour (R11, sur place)', $taxe],
+                ['Acompte à verser (R12)', $acompte]
             ],
             'detail' => $detailVue,
             'reservable' => $erreursTarif === [],
