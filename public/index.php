@@ -82,8 +82,7 @@ Flight::route('POST /devis', function () {
     }
 
     $tarif = new TarifBase();
-    $remiseFidelitePct = $tarif->remiseFidelite($db, $d['email'], $jour, $d['arrivee'], $d['depart']);
-    $calcul = $tarif->calculerNuits((int) $bungalow['prix_base'], $d['arrivee'], $d['depart'], $remiseFidelitePct);
+    $calcul = $tarif->calculerNuits((int) $bungalow['prix_base'], $d['arrivee'], $d['depart']);
     $minNuits = $tarif->nuitsMinimum($d['arrivee'], $d['depart']);
 
     $stmtRes = $db->prepare(
@@ -124,8 +123,6 @@ Flight::route('POST /devis', function () {
                 ['Nombre de nuits', $calcul['nb_nuits'] . ' nuit(s)'],
                 ['Séjour minimal (R7)', $minNuits . ' nuit(s)'],
                 ['Sous-total nuits (R5–R6)', $calcul['total_brut']],
-                ['Remise ' . $calcul['remise_type'] . ' (' . $calcul['remise_pct'] . '%)', $calcul['remise']],
-                ['Net après remise', $calcul['net']],
             ],
             'detail' => $detailVue,
             'reservable' => $erreursTarif === [],
@@ -137,115 +134,11 @@ Flight::route('POST /reserver', function () {
     $d = demande();
     $jour = jourDuFormulaire();
 
-<<<<<<< HEAD
     page([
         'saisie' => $d,
         'jour' => $jour,
         'message' => ['type' => 'ok', 'texte' => 'Mode test : aucune insertion en base.'],
     ]);
-=======
-    if ($d['nom_client'] === '' || !filter_var($d['email'], FILTER_VALIDATE_EMAIL)) {
-        page([
-            'saisie' => $d,
-            'jour' => $jour,
-            'message' => ['type' => 'erreur', 'texte' => 'Nom client et email valide requis.'],
-        ]);
-        return;
-    }
-
-    $stmt = $db->prepare('SELECT capacite, prix_base FROM bungalow WHERE id = ?');
-    $stmt->execute([$d['id_bungalow']]);
-    $bungalow = $stmt->fetch();
-
-    $capacite = $bungalow === false ? null : (int) $bungalow['capacite'];
-
-    $validation = new DemandeValidation();
-    $erreurs = $validation->valider(
-        $d['arrivee'],
-        $d['depart'],
-        $jour,
-        $d['adultes'],
-        $d['enfants'],
-        $capacite
-    );
-
-    if ($erreurs !== []) {
-        page([
-            'saisie' => $d,
-            'jour' => $jour,
-            'resultat' => [
-                'erreurs' => $erreurs,
-                'lignes' => [],
-                'detail' => [],
-                'reservable' => false,
-            ],
-        ]);
-        return;
-    }
-
-    $tarif = new TarifBase();
-    $remiseFidelitePct = $tarif->remiseFidelite($db, $d['email'], $jour, $d['arrivee'], $d['depart']);
-    $calcul = $tarif->calculerNuits((int) $bungalow['prix_base'], $d['arrivee'], $d['depart'], $remiseFidelitePct);
-    $minNuits = $tarif->nuitsMinimum($d['arrivee'], $d['depart']);
-
-    if ($calcul['nb_nuits'] < $minNuits) {
-        page([
-            'saisie' => $d,
-            'jour' => $jour,
-            'resultat' => [
-                'erreurs' => ["Séjour minimal requis : {$minNuits} nuits."],
-                'lignes' => [],
-                'detail' => [],
-                'reservable' => false,
-            ],
-        ]);
-        return;
-    }
-
-    $net = (int) $calcul['net'];
-    $taxe = 0;
-    $verse = intdiv($net * 30, 100);
-
-    try {
-        $db->beginTransaction();
-
-        $insert = $db->prepare(
-            'INSERT INTO reservation (
-                id_bungalow, nom_client, email, arrivee, depart,
-                adultes, enfants, statut, net, taxe, verse, cree_le
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
-        );
-
-        $insert->execute([
-            $d['id_bungalow'],
-            $d['nom_client'],
-            $d['email'],
-            $d['arrivee'],
-            $d['depart'],
-            $d['adultes'],
-            $d['enfants'],
-            'CONFIRMEE',
-            $net,
-            $taxe,
-            $verse,
-            $jour,
-        ]);
-
-        $db->commit();
-    } catch (Throwable $e) {
-        if ($db->inTransaction()) {
-            $db->rollBack();
-        }
-        page([
-            'saisie' => $d,
-            'jour' => $jour,
-            'message' => ['type' => 'erreur', 'texte' => 'Échec de l\'enregistrement : ' . $e->getMessage()],
-        ]);
-        return;
-    }
-
-    Flight::redirect('/?jour=' . urlencode($jour));
->>>>>>> 4717db6fb4026ced805321310ea5ffca41a4ab1f
 });
 
 Flight::start();
