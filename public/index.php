@@ -1,20 +1,13 @@
 <?php
 declare(strict_types=1);
 
-// Lancer : php -S localhost:8000 -t public   (depuis le dossier du projet)
 require __DIR__ . '/../vendor/autoload.php';
 
 use Bungalows\Base;
+use Bungalows\DemandeValidation;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
 
-/**
- * Affiche la page. Variables transmises à la vue (toutes facultatives) :
- *   saisie    : tableau des champs du formulaire, pour les réafficher
- *   resultat  : ['erreurs' => [textes], 'lignes' => [[libellé, valeur], ...],
- *                'detail' => [[nuit, prix], ...], 'reservable' => true|false]
- *   message   : ['type' => 'ok' | 'erreur', 'texte' => '...']
- */
 function page(array $extra = []): void
 {
     $db = Base::ouvrir();
@@ -28,7 +21,6 @@ function page(array $extra = []): void
     ]);
 }
 
-/** Lit les champs du formulaire de demande de séjour. */
 function demande(): array
 {
     $d = Flight::request()->data;
@@ -43,18 +35,53 @@ function demande(): array
     ];
 }
 
-/** Date du jour du formulaire (simulation). Par défaut : la vraie date du jour. */
 function jourDuFormulaire(): string
 {
     $jour = (string) (Flight::request()->data->jour ?: Flight::request()->query->jour);
     return $jour !== '' ? $jour : date('Y-m-d');
 }
 
-Flight::route('GET /', fn () => page());
+Flight::route('GET /', fn() => page());
 
-// À AJOUTER PAR VOUS (voir tp-etudiant.md) :
-//   POST /devis          calcule et affiche le devis, ou les refus
-//   POST /reserver       enregistre la réservation
-//   POST /annuler/@id    annule une réservation
+Flight::route('POST /devis', function () {
+    $db = Base::ouvrir();
+    $d = demande();
+    $jour = jourDuFormulaire();
+
+    $stmt = $db->prepare('SELECT capacite FROM bungalow WHERE id = ?');
+    $stmt->execute([$d['id_bungalow']]);
+    $capacite = $stmt->fetchColumn();
+    $capacite = $capacite === false ? null : (int) $capacite;
+
+    $validation = new DemandeValidation();
+    $erreurs = $validation->valider(
+        $d['arrivee'],
+        $d['depart'],
+        $jour,
+        $d['adultes'],
+        $d['enfants'],
+        $capacite
+    );
+
+    if ($erreurs !== []) {
+        page([
+            'saisie' => $d,
+            'jour' => $jour,
+            'resultat' => [
+                'erreurs' => $erreurs,
+                'lignes' => [],
+                'detail' => [],
+                'reservable' => false,
+            ],
+        ]);
+        return;
+    }
+
+    page([
+        'saisie' => $d,
+        'jour' => $jour,
+        'message' => ['type' => 'ok', 'texte' => 'Demande acceptable (niveau 1).'],
+    ]);
+});
 
 Flight::start();
