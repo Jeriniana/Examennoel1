@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Bungalows;
 
+use PDO;
+
 final class DemandeValidation
 {
     public function valider(
@@ -16,11 +18,15 @@ final class DemandeValidation
     ): array {
         $erreurs = [];
 
-        if (Dates::lire($arrivee) === null || Dates::lire($depart) === null) {
+        if (
+            Dates::lire($arrivee) === null
+            || Dates::lire($depart) === null
+            || Dates::lire($dateDuJour) === null
+        ) {
             return ['Date invalide. Format attendu : AAAA-MM-JJ.'];
         }
 
-        if (Dates::lire($dateDuJour) !== null && $arrivee < $dateDuJour) {
+        if ($arrivee < $dateDuJour) {
             $erreurs[] = 'La date d\'arrivée ne peut pas être dans le passé.';
         }
 
@@ -52,9 +58,10 @@ final class DemandeValidation
     }
 
     public function disponibilite(
+        PDO $db,
+        int $idBungalow,
         string $arrivee,
-        string $depart,
-        array $reservations
+        string $depart
     ): array {
         if (Dates::lire($arrivee) === null || Dates::lire($depart) === null) {
             return ['Date invalide. Format attendu : AAAA-MM-JJ.'];
@@ -64,27 +71,24 @@ final class DemandeValidation
             return ['La date de départ doit être strictement après la date d\'arrivée.'];
         }
 
-        foreach ($reservations as $reservation) {
-            if (isset($reservation['arrivee'], $reservation['depart'])) {
-                if (($reservation['statut'] ?? null) !== 'CONFIRMEE') {
-                    continue;
-                }
-                $debutOccupe = (string) $reservation['arrivee'];
-                $finOccupe = (string) $reservation['depart'];
-            } elseif (isset($reservation['debut'], $reservation['fin'])) {
-                $debutOccupe = (string) $reservation['debut'];
-                $finOccupe = (string) $reservation['fin'];
-            } else {
-                continue;
-            }
+        $stmt = $db->prepare(
+            "SELECT EXISTS (
+                SELECT 1 FROM reservation
+                WHERE id_bungalow = :id AND statut = 'CONFIRMEE'
+                  AND arrivee < :depart AND depart > :arrivee
+                UNION ALL
+                SELECT 1 FROM fermeture
+                WHERE id_bungalow = :id AND debut < :depart AND fin > :arrivee
+            )"
+        );
+        $stmt->execute([
+            ':id' => $idBungalow,
+            ':arrivee' => $arrivee,
+            ':depart' => $depart,
+        ]);
 
-            if ($finOccupe <= $debutOccupe) {
-                continue;
-            }
-
-            if ($debutOccupe < $depart && $finOccupe > $arrivee) {
-                return ['Le bungalow est indisponible pour ces dates.'];
-            }
+        if ((bool) $stmt->fetchColumn()) {
+            return ['Le bungalow est indisponible pour ces dates.'];
         }
 
         return [];
