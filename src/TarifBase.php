@@ -86,8 +86,8 @@ final class TarifBase
         return 0;
     }
 
-    public function calculerNuits(int $prixBase, string $arrivee, string $depart, int $remiseFidelitePct = 0): array
-    {
+    public function calculerNuits(int $prixBase,string $arrivee,string $depart,int $remiseFidelitePct = 0
+    ): array {
         $nuits = Dates::nuits($arrivee, $depart);
         $detail = [];
         $total = 0;
@@ -104,16 +104,19 @@ final class TarifBase
         }
 
         $remiseDureePct = $this->remiseLongueDuree(count($nuits));
-        // À pourcentage égal, R10 donne la priorité à la remise de durée.
-        $remiseType = $remiseFidelitePct > $remiseDureePct ? 'fidélité' : 'longue durée';
-        $remisePct = max($remiseDureePct, $remiseFidelitePct);
+
+        // R10 — applique la plus forte, sans cumul, égalité → longue durée
+        $choix = $this->remiseAppliquee($remiseDureePct, $remiseFidelitePct);
+        $remisePct = $choix['pourcentage'];
+
+        // Arrondi à l'ariary le plus proche, 0,5 vers le haut
         $remise = intdiv($total * $remisePct + 50, 100);
 
         return [
             'nb_nuits' => count($nuits),
             'total_brut' => $total,
             'remise_pct' => $remisePct,
-            'remise_type' => $remisePct === 0 ? 'aucune' : $remiseType,
+            'remise_type' => $choix['type'],
             'remise' => $remise,
             'net' => $total - $remise,
             'detail' => $detail,
@@ -143,4 +146,21 @@ final class TarifBase
 
         return 1;
     }
+
+    public function remiseAppliquee(
+    int $remiseDureePct,
+    int $remiseFidelitePct
+): array {
+    if ($remiseDureePct >= $remiseFidelitePct) {
+        return [
+            'pourcentage' => $remiseDureePct,
+            'type' => $remiseDureePct === 0 ? 'aucune' : 'longue durée',
+        ];
+    }
+
+    return [
+        'pourcentage' => $remiseFidelitePct,
+        'type' => 'fidélité',
+    ];
+}
 }

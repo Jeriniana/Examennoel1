@@ -181,6 +181,7 @@ Flight::route('POST /reserver', function () {
     // R8 — remise longue durée
     $nbNuits = count(Dates::nuits($d['arrivee'], $d['depart']));
     $remiseDureePct = $tarif->remiseLongueDuree($nbNuits);
+    $remiseChoisie = $tarif->remiseAppliquee($remiseDureePct, $remiseFidelitePct);
 
     // Calcul complet
     $calcul = $tarif->calculerNuits((int) $bungalow['prix_base'], $d['arrivee'], $d['depart'], $remiseFidelitePct);
