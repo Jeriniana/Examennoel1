@@ -50,34 +50,43 @@ final class DemandeValidation
 
         return $erreurs;
     }
-        public function disponibilite(
+
+    public function disponibilite(
         string $arrivee,
         string $depart,
         array $reservations
     ): array {
-        $erreurs = [];
-        $nuit=[];
+        if (Dates::lire($arrivee) === null || Dates::lire($depart) === null) {
+            return ['Date invalide. Format attendu : AAAA-MM-JJ.'];
+        }
+
+        if ($depart <= $arrivee) {
+            return ['La date de départ doit être strictement après la date d\'arrivée.'];
+        }
+
         foreach ($reservations as $reservation) {
             if (isset($reservation['arrivee'], $reservation['depart'])) {
                 if (($reservation['statut'] ?? null) !== 'CONFIRMEE') {
                     continue;
                 }
-                $debutOccupe = $reservation['arrivee'];
-                $finOccupe = $reservation['depart'];
+                $debutOccupe = (string) $reservation['arrivee'];
+                $finOccupe = (string) $reservation['depart'];
             } elseif (isset($reservation['debut'], $reservation['fin'])) {
-                $debutOccupe = $reservation['debut'];
-                $finOccupe = $reservation['fin'];
+                $debutOccupe = (string) $reservation['debut'];
+                $finOccupe = (string) $reservation['fin'];
             } else {
                 continue;
             }
-            $nuit[] = ['debut' => $debutOccupe, 'fin' => $finOccupe];
-        }
-        foreach ($nuit as $periode) {
-            if ($periode['debut'] < $depart && $periode['fin'] > $arrivee) {
-                $erreurs[] = 'Le bungalow est indisponible pour ces dates.';
-                break;
+
+            if ($finOccupe <= $debutOccupe) {
+                continue;
+            }
+
+            if ($debutOccupe < $depart && $finOccupe > $arrivee) {
+                return ['Le bungalow est indisponible pour ces dates.'];
             }
         }
-        return $erreurs;
+
+        return [];
     }
 }
