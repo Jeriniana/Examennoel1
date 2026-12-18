@@ -23,6 +23,12 @@ Messages de commit : une phrase courte en français, à l'infinitif ou au nom. E
 | 4 | 18/12 15h30 | 2 | Application remise (R10) | `2bc4988` | 1 → 15 avril 2027 : email faly@exemple.com | La remise s est arrete a 15 au lieu d aller a 23%  |
 | 5 | 18/12 16h00 | 2 | Ajout fonctionnalite taxe (R11) | `4559ae7` | 01->04 Avril :2 adulte Ylang| cela affiche un taxe de 12 000ar  |
 | 6 | 18/12 16h13 | 2 |  acompte (R12) | `871c507` | 01->04 Avril :2 adulte Ylang | Acompte arrondi de 123 000 ar  |
+| 7 | 18/12 16h13 | 3 | verification disponibilite et enregistrement(R15) | `02f2258` |  curl -s -o reponseA.html -X POST http://localhost:8000/reserver
+  -d "id_bungalow=1&nom_client=ClientA&email=a@test.mg&arrivee=2027-04-01&depart=2027-04-04&adultes=2&enfants=0&jour=2026-12-18" &
+
+curl -s -o reponseB.html -X POST http://localhost:8000/reserver \
+  -d "id_bungalow=1&nom_client=ClientB&email=b@test.mg&arrivee=2027-04-01&depart=2027-04-04&adultes=2&enfants=0&jour=2026-12-18" &
+
 
 ## Relectures croisées
 
