@@ -163,4 +163,9 @@ final class TarifBase
         'type' => 'fidélité',
     ];
 }
+public function taxeSejour(int $adultes, int $nbNuits): int
+{
+    $nuitsTaxables = min($nbNuits, 7);
+    return $adultes * $nuitsTaxables * 2000;
+}
 }

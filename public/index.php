@@ -92,6 +92,8 @@ Flight::route('POST /devis', function () {
 
     // Calcul complet (applique le max des deux remises, règle R10)
     $calcul = $tarif->calculerNuits((int) $bungalow['prix_base'], $d['arrivee'], $d['depart'], $remiseFidelitePct);
+    // R11 — Taxe de séjour
+    $taxe = $tarif->taxeSejour($d['adultes'], $calcul['nb_nuits']);
     $minNuits = $tarif->nuitsMinimum($d['arrivee'], $d['depart']);
 
     $stmtRes = $db->prepare(
@@ -136,6 +138,7 @@ Flight::route('POST /devis', function () {
                 ['Remise fidélité (R9)', $remiseFidelitePct . ' %'],
                 ['Remise appliquée (' . $calcul['remise_type'] . ')', $calcul['remise_pct'] . ' % → ' . $calcul['remise']],
                 ['Net après remise', $calcul['net']],
+                ['Taxe de séjour (R11, sur place)', $taxe],
             ],
             'detail' => $detailVue,
             'reservable' => $erreursTarif === [],
